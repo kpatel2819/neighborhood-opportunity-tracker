@@ -1,0 +1,58 @@
+import pandas as pd
+
+def transform_census(df):
+    df = df.rename(columns={'community_area': 'community_area_name',
+                            'total_population': 'total_population',
+                            'acs_year': 'acs_year'})
+    df = df[['community_area_name','total_population','acs_year']]
+    return df
+
+#shows code for every neighborhood area and its corresponding name
+COMMUNITY_AREA_MAP = {
+    1: "ROGERS PARK", 2: "WEST RIDGE", 3: "UPTOWN", 4: "LINCOLN SQUARE",
+    5: "NORTH CENTER", 6: "LAKE VIEW", 7: "LINCOLN PARK", 8: "NEAR NORTH SIDE",
+    9: "EDISON PARK", 10: "NORWOOD PARK", 11: "JEFFERSON PARK", 12: "FOREST GLEN",
+    13: "NORTH PARK", 14: "ALBANY PARK", 15: "PORTAGE PARK", 16: "IRVING PARK",
+    17: "DUNNING", 18: "MONTCLARE", 19: "BELMONT CRAGIN", 20: "HERMOSA",
+    21: "AVONDALE", 22: "LOGAN SQUARE", 23: "HUMBOLDT PARK", 24: "WEST TOWN",
+    25: "AUSTIN", 26: "WEST GARFIELD PARK", 27: "EAST GARFIELD PARK", 28: "NEAR WEST SIDE",
+    29: "NORTH LAWNDALE", 30: "SOUTH LAWNDALE", 31: "LOWER WEST SIDE", 32: "LOOP",
+    33: "NEAR SOUTH SIDE", 34: "ARMOUR SQUARE", 35: "DOUGLAS", 36: "OAKLAND",
+    37: "FULLER PARK", 38: "GRAND BOULEVARD", 39: "KENWOOD", 40: "WASHINGTON PARK",
+    41: "HYDE PARK", 42: "WOODLAWN", 43: "SOUTH SHORE", 44: "CHATHAM",
+    45: "AVALON PARK", 46: "SOUTH CHICAGO", 47: "BURNSIDE", 48: "CALUMET HEIGHTS",
+    49: "ROSELAND", 50: "PULLMAN", 51: "SOUTH DEERING", 52: "EAST SIDE",
+    53: "WEST PULLMAN", 54: "RIVERDALE", 55: "HEGEWISCH", 56: "GARFIELD RIDGE",
+    57: "ARCHER HEIGHTS", 58: "BRIGHTON PARK", 59: "MCKINLEY PARK", 60: "BRIDGEPORT",
+    61: "NEW CITY", 62: "WEST ELSDON", 63: "GAGE PARK", 64: "CLEARING",
+    65: "WEST LAWN", 66: "CHICAGO LAWN", 67: "WEST ENGLEWOOD", 68: "ENGLEWOOD",
+    69: "GREATER GRAND CROSSING", 70: "ASHBURN", 71: "AUBURN GRESHAM", 72: "BEVERLY",
+    73: "WASHINGTON HEIGHTS", 74: "MOUNT GREENWOOD", 75: "MORGAN PARK", 76: "O'HARE",
+    77: "EDGEWATER"
+}
+
+def transform_crime(df):
+    counts = df.groupby('community_area').size()
+    counts = counts.reset_index(name='incident_count')
+    counts['community_area'] = counts['community_area'].astype(int)
+    counts['community_area_name'] = counts['community_area'].map(COMMUNITY_AREA_MAP)
+    return counts
+
+def merge_data(census_df, crime_df):
+    merged_df = pd.merge(census_df, crime_df, on='community_area_name', how='left')
+    merged_df['incident_count'] = merged_df['incident_count'].fillna(0)
+    return merged_df
+
+
+
+if __name__ == '__main__':
+    census_df = pd.read_csv('data/census.csv')
+    crime_df = pd.read_csv('data/crime.csv')
+    clean_census = transform_census(census_df)
+    clean_crime = transform_crime(crime_df)
+    print(clean_census.head())
+    print(clean_crime.head())
+    merged = merge_data(clean_census, clean_crime)
+    print(merged.head())
+    print(f"Shape: {merged.shape}")
+    print(f"Null counts:\n{merged.isna().sum()}")
