@@ -5,6 +5,7 @@ def transform_census(df):
                             'total_population': 'total_population',
                             'acs_year': 'acs_year'})
     df = df[['community_area_name','total_population','acs_year']]
+    df['total_population'] = pd.to_numeric(df['total_population'], errors='coerce')
     return df
 
 #shows code for every neighborhood area and its corresponding name
@@ -27,22 +28,36 @@ COMMUNITY_AREA_MAP = {
     61: "NEW CITY", 62: "WEST ELSDON", 63: "GAGE PARK", 64: "CLEARING",
     65: "WEST LAWN", 66: "CHICAGO LAWN", 67: "WEST ENGLEWOOD", 68: "ENGLEWOOD",
     69: "GREATER GRAND CROSSING", 70: "ASHBURN", 71: "AUBURN GRESHAM", 72: "BEVERLY",
-    73: "WASHINGTON HEIGHTS", 74: "MOUNT GREENWOOD", 75: "MORGAN PARK", 76: "O'HARE",
+    73: "WASHINGTON HEIGHTS", 74: "MOUNT GREENWOOD", 75: "MORGAN PARK", 76: "OHARE",
     77: "EDGEWATER"
 }
 
+CRIME_SEVERITY = {
+    'HOMICIDE': 10, 'CRIMINAL SEXUAL ASSAULT': 9, 'KIDNAPPING': 9, 'HUMAN TRAFFICKING': 9,
+    'ROBBERY': 7, 'ASSAULT': 6, 'BATTERY': 6, 'ARSON': 6, 'SEX OFFENSE': 6, 'BURGLARY': 5,
+    'MOTOR VEHICLE THEFT': 4, 'WEAPONS VIOLATION': 4, 'THEFT': 3, 'CRIMINAL DAMAGE': 3,
+    'OFFENSE INVOLVING CHILDREN': 5, 'STALKING': 3, 'INTIMIDATION': 3, 'CRIMINAL TRESPASS': 2,
+    'DECEPTIVE PRACTICE': 2, 'NARCOTICS': 2, 'OTHER NARCOTIC VIOLATION': 2,
+    'CONCEALED CARRY LICENSE VIOLATION': 2, 'PUBLIC PEACE VIOLATION': 2,
+    'INTERFERENCE WITH PUBLIC OFFICER': 2, 'LIQUOR LAW VIOLATION': 1, 'PROSTITUTION': 1,
+    'OBSCENITY': 1, 'GAMBLING': 1, 'PUBLIC INDECENCY': 1, 'OTHER OFFENSE': 1, 'NON-CRIMINAL': 0
+}
+
+
 def transform_crime(df):
-    counts = df.groupby('community_area').size()
-    counts = counts.reset_index(name='incident_count')
-    counts['community_area'] = counts['community_area'].astype(int)
-    counts['community_area_name'] = counts['community_area'].map(COMMUNITY_AREA_MAP)
-    return counts
+    df['severity'] = df['primary_type'].map(CRIME_SEVERITY).fillna(1)
+    weighted = df.groupby('community_area')['severity'].sum().reset_index(name='weighted_crime_score')
+    weighted['community_area'] = weighted['community_area'].astype(int)
+    weighted['community_area_name'] = weighted['community_area'].map(COMMUNITY_AREA_MAP)
+    return weighted
+
+NAME_TO_NUMBER = {name: number for number, name in COMMUNITY_AREA_MAP.items()}
 
 def merge_data(census_df, crime_df):
     merged_df = pd.merge(census_df, crime_df, on='community_area_name', how='left')
-    merged_df['incident_count'] = merged_df['incident_count'].fillna(0)
+    merged_df['weighted_crime_score'] = merged_df['weighted_crime_score'].fillna(0)
+    merged_df['community_area'] = merged_df['community_area_name'].map(NAME_TO_NUMBER)
     return merged_df
-
 
 
 if __name__ == '__main__':
@@ -55,4 +70,5 @@ if __name__ == '__main__':
     merged = merge_data(clean_census, clean_crime)
     print(merged.head())
     print(f"Shape: {merged.shape}")
-    print(f"Null counts:\n{merged.isna().sum()}")
+    print(merged[merged['community_area'].isna()])
+    print(repr(merged[merged['community_area'].isna()]['community_area_name'].values))
