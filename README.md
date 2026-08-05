@@ -1,3 +1,13 @@
-A pipeline that identifies Atlanta neighborhoods (NPUs) that may be underserved for a business category, using population growth and crime trend data as signals. Combines census demographics with Atlanta police open crime data, computes an opportunity score and gives assessment feedback for each
+# Chicago Neighborhood Opportunity Tracker
 
-Created by Kusal Patel 
+## Overview
+A pipeline that scores Chicago community areas on business opportunity, 
+combining live Census demographics with severity-weighted crime data 
+(grounded in FBI crime classification). A Gemini-powered layer 
+generates honest, data-backed explanations — specific business 
+suggestions for strong areas, constructive reasoning for weaker ones.
+
+## Tech Stack
+Python · pandas · PostgreSQL · Census API · Chicago Data Portal · Gemini API
+
+Created By Kusal Patel 

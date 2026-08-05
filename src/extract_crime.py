@@ -30,3 +30,4 @@ if __name__ == '__main__':
     print(f"columns: {df.columns.tolist()}")
     print(df['primary_type'].unique())
     
+    

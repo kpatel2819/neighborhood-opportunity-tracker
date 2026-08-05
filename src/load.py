@@ -25,8 +25,8 @@ def load_scores(df, engine):
             row_dict['area_name'] = row_dict['community_area_name']
             row_dict['area_number'] = row_dict['community_area']
             conn.execute(text("""
-            INSERT INTO area_opportunity_scores (area_name, area_number, total_population, weighted_crime_score, weighted_crime_rate_per_1000, opportunity_score, safety_category, updated_at)
-            VALUES (:area_name, :area_number, :total_population, :weighted_crime_score, :weighted_crime_rate_per_1000, :opportunity_score, :safety_category, NOW())
+            INSERT INTO area_opportunity_scores (area_name, area_number, total_population, weighted_crime_score, weighted_crime_rate_per_1000, opportunity_score, safety_category, dominant_income_bracket, updated_at)
+            VALUES (:area_name, :area_number, :total_population, :weighted_crime_score, :weighted_crime_rate_per_1000, :opportunity_score, :safety_category, :dominant_income_bracket, NOW())
             ON CONFLICT (area_number) 
             DO UPDATE SET
                 total_population = EXCLUDED.total_population,
@@ -34,6 +34,7 @@ def load_scores(df, engine):
                 weighted_crime_rate_per_1000 = EXCLUDED.weighted_crime_rate_per_1000,
                 opportunity_score = EXCLUDED.opportunity_score,
                 safety_category = EXCLUDED.safety_category,
+                dominant_income_bracket = EXCLUDED.dominant_income_bracket,
                 updated_at = NOW();
             """), row_dict)
     print(f'Upserted {len(df)} rows into area_opportunity_scores')
@@ -43,8 +44,8 @@ def load_raw_census(df, engine):
         for _, row in df.iterrows():
             row_dict = row.to_dict()
             conn.execute(text("""
-            INSERT INTO raw_census (community_area_name, total_population, acs_year, pulled_at)
-            VALUES (:community_area_name, :total_population, :acs_year, NOW())
+            INSERT INTO raw_census (community_area_name, total_population, acs_year, dominant_income_bracket)
+            VALUES (:community_area_name, :total_population, :acs_year,:dominant_income_bracket)
             """), row_dict)
     print(f'Upserted {len(df)} rows into raw_census')
 
@@ -53,6 +54,15 @@ def load_raw_crime(df, engine):
     df = df[['incident_id', 'date', 'primary_type', 'community_area', 'latitude', 'longitude', 'arrest']]
     df.to_sql('raw_crime', engine, if_exists='append', index=False)
     print(f"Loaded {len(df)} rows into raw_crime")
+    
+def load_summaries(summaries, engine):
+    with engine.begin() as conn:
+        for summary in summaries:
+            conn.execute(text("""
+                INSERT INTO area_summaries (area_name, summary_text)
+                VALUES (:area_name, :summary_text)
+            """), summary)
+    print(f"Loaded {len(summaries)} summaries into area_summaries")
 
 if __name__ == '__main__':
     from transform import transform_census, transform_crime, merge_data

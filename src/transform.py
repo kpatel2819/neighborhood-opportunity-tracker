@@ -4,9 +4,12 @@ def transform_census(df):
     df = df.rename(columns={'community_area': 'community_area_name',
                             'total_population': 'total_population',
                             'acs_year': 'acs_year'})
-    df = df[['community_area_name','total_population','acs_year']]
     df['total_population'] = pd.to_numeric(df['total_population'], errors='coerce')
+    income_cols = ['under_25_000', '_25_000_to_49_999', '_50_000_to_74_999', '_75_000_to_125_000', '_125_000']
+    df['dominant_income_bracket'] = df[income_cols].idxmax(axis=1)
+    df = df[['community_area_name', 'total_population', 'acs_year', 'dominant_income_bracket']]
     return df
+    
 
 #shows code for every neighborhood area and its corresponding name
 COMMUNITY_AREA_MAP = {
@@ -72,3 +75,5 @@ if __name__ == '__main__':
     print(f"Shape: {merged.shape}")
     print(merged[merged['community_area'].isna()])
     print(repr(merged[merged['community_area'].isna()]['community_area_name'].values))
+    print(census_df.columns.tolist())
+
