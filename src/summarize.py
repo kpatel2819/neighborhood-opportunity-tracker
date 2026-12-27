@@ -3,9 +3,9 @@ import os
 from dotenv import load_dotenv
 from pathlib import Path
 import pandas as pd
-
+ 
 load_dotenv(Path(__file__).parent.parent / '.env')
-
+ 
 def generate_summary(area_name, population, crime_rate, opportunity_score, safety_category, income_bracket):
     url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
     headers = {
@@ -24,7 +24,7 @@ If the opportunity score is 6.0 or higher, suggest 2-3 SPECIFIC
     "fitness studio," "boutique retail," "discount grocery") that 
     would likely succeed here, grounded in the population, safety, 
     and income data.
-
+ 
     If the opportunity score is below 6.0, explain honestly why this 
     area may currently be a weaker choice for a new business, 
     referencing the specific data (crime rate, population, income) 
@@ -32,7 +32,7 @@ If the opportunity score is 6.0 or higher, suggest 2-3 SPECIFIC
     types in this case — instead, note what would need to improve 
     (e.g., lower crime, population growth) before this area becomes 
     more viable.
-
+ 
     Keep the response to 3-4 sentences total."""            
     body =  {
         "contents": [
@@ -45,10 +45,9 @@ If the opportunity score is 6.0 or higher, suggest 2-3 SPECIFIC
         print(f"Response: {response.text}")
         return None
     data = response.json()
-    print(data)
     summary_text = data['candidates'][0]['content']['parts'][0]['text']
     return summary_text
-
+ 
 def run_summaries(df):
     top_5 = df.nlargest(5, 'opportunity_score')
     bottom_5 = df.nsmallest(5, 'opportunity_score')
@@ -71,7 +70,7 @@ def run_summaries(df):
             })
     
     return summaries
-
+ 
 if __name__ == '__main__':
     summary = generate_summary("FULLER PARK", 2470, 328.45, 0.07, "High Risk", "under_25_000")
     print(summary)
